@@ -73,21 +73,6 @@ sudo venv/bin/python -B src/write.py restore WRITE
 
 `src/write.py` without a choice lists every other undo.
 
-## Photos on the Mac
-
-`src/mac` copies photos off the card and makes things from them. It never changes an original.
-
-| Command | What you get |
-|---|---|
-| `import` | New photos and videos, copied from the card |
-| `gif`, `boomerang` | A moving GIF, or a clip that plays forward and back |
-| `timelapse`, `hyperlapse` | A video from many photos, steadied for walking shots |
-| `look` | Grain, light leaks, borders, or a clean-up |
-
-```bash
-venv/bin/python src/mac import
-```
-
 ## Versions
 
 The [releases](../../releases) say what each version changed. [CHANGELOG.md](CHANGELOG.md) has versions 1 to 9.
