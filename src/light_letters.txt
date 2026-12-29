@@ -1,0 +1,5 @@
+# Letters for the menus and labels, made by draw_letters.py from Liberation Sans 2.1.5 (see LICENSE-font).
+# kind, character number, empty rows above, steps to the next letter, then rows of shades from 0 to 3
+small 100 4 6 000031/000031/023231/130131/230031/130131/023231
+small 116 5 3 0300/2330/1300/1300/1310/0331
+small 117 6 6 130031/130031/130031/131131/023231

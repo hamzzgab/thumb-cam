@@ -1,0 +1,53 @@
+name: Release
+
+# The name of a merged pull request decides the version, as in conventionalcommits.org:
+#   fix: ...  -> 9.0.1     feat: ...  -> 9.1.0     feat!: ... or "BREAKING CHANGE:" in its text -> 10.0.0
+#   docs, style, refactor, test, build, ci, chore -> no release
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Release what the pull request's name asks for
+        run: |
+          PULLS="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls")"
+          TITLE="$(jq -r '.[0].title // ""' <<< "$PULLS")"
+          BODY="$(jq -r '.[0].body // ""' <<< "$PULLS")"
+          if [ -z "$TITLE" ]; then
+            echo "This came without a pull request, so nothing to release."
+            exit 0
+          fi
+          TAG="$(python release.py next "$TITLE" "$BODY")"
+          if [ -z "$TAG" ]; then
+            echo "Nothing to release for: $TITLE"
+            exit 0
+          fi
+          printf '%s\n\n%s\n' "**${TITLE#*: }**" "$BODY" > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"

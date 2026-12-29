@@ -1,0 +1,77 @@
+<!doctype html>
+<meta charset=utf-8>
+<title>Thumb camera live</title>
+<style>
+  body { margin: 0; background: #12151a; color: #e8eaed; font: 15px system-ui; display: grid; place-items: center; min-height: 100vh }
+  #screen { position: relative; width: min(92vw, 960px); aspect-ratio: 2; background: #2b3442; border-radius: 10px; overflow: hidden }
+  #screen > * { position: absolute; inset: 0; width: 100%; height: 100% }
+  video { object-fit: cover }
+  img { image-rendering: pixelated }
+  p { max-width: 900px; min-height: 1.4em }
+  button, select { font: inherit; color: inherit; background: #2a303a; border: 1px solid #454d5a; border-radius: 8px; padding: 8px 14px; margin: 10px 4px 0 0 }
+</style>
+<main>
+  <div id=screen>
+    <video id=lens autoplay muted playsinline></video>
+    <img id=overlay alt="camera screen">
+  </div>
+  <div>
+    <button data-b=mode>Mode</button>
+    <button data-b=menu>Menu</button>
+    <button data-b=previous>Previous</button>
+    <button data-b=next>Next</button>
+    <button data-b=ok>OK</button>
+    <select id=webcams aria-label="Which webcam"></select>
+  </div>
+  <p id=message></p>
+</main>
+<script>
+  const [lens, overlay, webcams, message] =
+    ['lens', 'overlay', 'webcams', 'message'].map(id => document.getElementById(id))
+  const THUMB_CAMERA = /0219:|1908:|generic|general|usb/i
+  let chosen = '', busy = false
+
+  // Press a button, or with none let a second pass, and show the camera's screen
+  async function step(button) {
+    if (busy) return
+    busy = true
+    try {
+      const answer = await fetch('/screen', { method: 'POST', headers: { 'X-Live': '1' }, body: button || '' })
+      const result = await answer.json()
+      overlay.src = result.image
+      if (result.note || button) message.textContent = result.note
+    } catch {
+      message.textContent = 'live.py has stopped.'
+    }
+    busy = false
+  }
+
+  async function show(id) {
+    chosen = id
+    lens.srcObject?.getTracks().forEach(track => track.stop())
+    lens.srcObject = null
+    if (id) lens.srcObject = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: id } } })
+  }
+
+  async function list() {
+    const found = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind == 'videoinput' && d.label)
+    webcams.replaceChildren(new Option('No lens picture', ''), ...found.map(d => new Option(d.label, d.deviceId)))
+    const thumb = found.find(d => THUMB_CAMERA.test(d.label))
+    if (thumb && !chosen) await show(thumb.deviceId)
+    webcams.value = chosen
+    if (!thumb && !chosen) {
+      message.textContent =
+        'Thumb camera not found. Take its memory card out and plug it in again, or pick a webcam here.'
+    }
+  }
+
+  document.querySelectorAll('button').forEach(b => b.onclick = () => step(b.dataset.b))
+  setInterval(step, 1000)
+  step()
+  webcams.onchange = () => show(webcams.value)
+  navigator.mediaDevices.ondevicechange = list
+  // Webcam names stay hidden until the browser has been allowed to use one
+  navigator.mediaDevices.getUserMedia({ video: true })
+    .then(stream => { stream.getTracks().forEach(track => track.stop()); return list() })
+    .catch(e => message.textContent = 'The browser may not use a webcam: ' + e.message)
+</script>

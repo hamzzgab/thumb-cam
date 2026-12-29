@@ -1,0 +1,19 @@
+# personal photos and videos stay on the Mac
+card-backup/
+photos/
+filter-options/
+smooth-videos/
+clock-log.csv
+# rebuilt or machine-specific
+venv/
+__pycache__/
+new-firmware/modified.bin
+new-firmware/written-*.bin
+new-firmware/FUN*.BIN
+.DS_Store
+._*
+.claude/settings.local.json
+
+# the maker owns the firmware, so these stay on your computer
+firmware/
+new-firmware/
